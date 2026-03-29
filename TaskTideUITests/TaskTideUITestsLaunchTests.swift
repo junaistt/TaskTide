@@ -1,13 +1,13 @@
 //
-//  WeekflowUITestsLaunchTests.swift
-//  WeekflowUITests
+//  TaskTideUITestsLaunchTests.swift
+//  TaskTideUITests
 //
 //  Created by MACBOOK on 26/03/2026.
 //
 
 import XCTest
 
-final class WeekflowUITestsLaunchTests: XCTestCase {
+final class TaskTideUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

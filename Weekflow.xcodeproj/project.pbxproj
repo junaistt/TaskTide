@@ -12,37 +12,37 @@
 			containerPortal = FAA0905F2F75B3FE0098E799 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = FAA090662F75B3FE0098E799;
-			remoteInfo = Weekflow;
+			remoteInfo = TaskTide;
 		};
 		FAA0907F2F75B4000098E799 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = FAA0905F2F75B3FE0098E799 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = FAA090662F75B3FE0098E799;
-			remoteInfo = Weekflow;
+			remoteInfo = TaskTide;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		FAA090672F75B3FE0098E799 /* Weekflow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Weekflow.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		FAA090742F75B4000098E799 /* WeekflowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WeekflowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		FAA0907E2F75B4000098E799 /* WeekflowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WeekflowUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FAA090672F75B3FE0098E799 /* TaskTide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TaskTide.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FAA090742F75B4000098E799 /* TaskTideTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TaskTideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FAA0907E2F75B4000098E799 /* TaskTideUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TaskTideUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		FAA090692F75B3FE0098E799 /* Weekflow */ = {
+		FAA090692F75B3FE0098E799 /* TaskTide */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Weekflow;
+			path = TaskTide;
 			sourceTree = "<group>";
 		};
-		FAA090772F75B4000098E799 /* WeekflowTests */ = {
+		FAA090772F75B4000098E799 /* TaskTideTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = WeekflowTests;
+			path = TaskTideTests;
 			sourceTree = "<group>";
 		};
-		FAA090812F75B4000098E799 /* WeekflowUITests */ = {
+		FAA090812F75B4000098E799 /* TaskTideUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = WeekflowUITests;
+			path = TaskTideUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -75,9 +75,9 @@
 		FAA0905E2F75B3FE0098E799 = {
 			isa = PBXGroup;
 			children = (
-				FAA090692F75B3FE0098E799 /* Weekflow */,
-				FAA090772F75B4000098E799 /* WeekflowTests */,
-				FAA090812F75B4000098E799 /* WeekflowUITests */,
+				FAA090692F75B3FE0098E799 /* TaskTide */,
+				FAA090772F75B4000098E799 /* TaskTideTests */,
+				FAA090812F75B4000098E799 /* TaskTideUITests */,
 				FAA090682F75B3FE0098E799 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -85,9 +85,9 @@
 		FAA090682F75B3FE0098E799 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				FAA090672F75B3FE0098E799 /* Weekflow.app */,
-				FAA090742F75B4000098E799 /* WeekflowTests.xctest */,
-				FAA0907E2F75B4000098E799 /* WeekflowUITests.xctest */,
+				FAA090672F75B3FE0098E799 /* TaskTide.app */,
+				FAA090742F75B4000098E799 /* TaskTideTests.xctest */,
+				FAA0907E2F75B4000098E799 /* TaskTideUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,9 +95,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		FAA090662F75B3FE0098E799 /* Weekflow */ = {
+		FAA090662F75B3FE0098E799 /* TaskTide */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = FAA090882F75B4000098E799 /* Build configuration list for PBXNativeTarget "Weekflow" */;
+			buildConfigurationList = FAA090882F75B4000098E799 /* Build configuration list for PBXNativeTarget "TaskTide" */;
 			buildPhases = (
 				FAA090632F75B3FE0098E799 /* Sources */,
 				FAA090642F75B3FE0098E799 /* Frameworks */,
@@ -108,18 +108,18 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				FAA090692F75B3FE0098E799 /* Weekflow */,
+				FAA090692F75B3FE0098E799 /* TaskTide */,
 			);
-			name = Weekflow;
+			name = TaskTide;
 			packageProductDependencies = (
 			);
-			productName = Weekflow;
-			productReference = FAA090672F75B3FE0098E799 /* Weekflow.app */;
+			productName = TaskTide;
+			productReference = FAA090672F75B3FE0098E799 /* TaskTide.app */;
 			productType = "com.apple.product-type.application";
 		};
-		FAA090732F75B4000098E799 /* WeekflowTests */ = {
+		FAA090732F75B4000098E799 /* TaskTideTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = FAA0908B2F75B4000098E799 /* Build configuration list for PBXNativeTarget "WeekflowTests" */;
+			buildConfigurationList = FAA0908B2F75B4000098E799 /* Build configuration list for PBXNativeTarget "TaskTideTests" */;
 			buildPhases = (
 				FAA090702F75B4000098E799 /* Sources */,
 				FAA090712F75B4000098E799 /* Frameworks */,
@@ -131,18 +131,18 @@
 				FAA090762F75B4000098E799 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				FAA090772F75B4000098E799 /* WeekflowTests */,
+				FAA090772F75B4000098E799 /* TaskTideTests */,
 			);
-			name = WeekflowTests;
+			name = TaskTideTests;
 			packageProductDependencies = (
 			);
-			productName = WeekflowTests;
-			productReference = FAA090742F75B4000098E799 /* WeekflowTests.xctest */;
+			productName = TaskTideTests;
+			productReference = FAA090742F75B4000098E799 /* TaskTideTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		FAA0907D2F75B4000098E799 /* WeekflowUITests */ = {
+		FAA0907D2F75B4000098E799 /* TaskTideUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = FAA0908E2F75B4000098E799 /* Build configuration list for PBXNativeTarget "WeekflowUITests" */;
+			buildConfigurationList = FAA0908E2F75B4000098E799 /* Build configuration list for PBXNativeTarget "TaskTideUITests" */;
 			buildPhases = (
 				FAA0907A2F75B4000098E799 /* Sources */,
 				FAA0907B2F75B4000098E799 /* Frameworks */,
@@ -154,13 +154,13 @@
 				FAA090802F75B4000098E799 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				FAA090812F75B4000098E799 /* WeekflowUITests */,
+				FAA090812F75B4000098E799 /* TaskTideUITests */,
 			);
-			name = WeekflowUITests;
+			name = TaskTideUITests;
 			packageProductDependencies = (
 			);
-			productName = WeekflowUITests;
-			productReference = FAA0907E2F75B4000098E799 /* WeekflowUITests.xctest */;
+			productName = TaskTideUITests;
+			productReference = FAA0907E2F75B4000098E799 /* TaskTideUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -186,7 +186,7 @@
 					};
 				};
 			};
-			buildConfigurationList = FAA090622F75B3FE0098E799 /* Build configuration list for PBXProject "Weekflow" */;
+			buildConfigurationList = FAA090622F75B3FE0098E799 /* Build configuration list for PBXProject "TaskTide" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -200,9 +200,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				FAA090662F75B3FE0098E799 /* Weekflow */,
-				FAA090732F75B4000098E799 /* WeekflowTests */,
-				FAA0907D2F75B4000098E799 /* WeekflowUITests */,
+				FAA090662F75B3FE0098E799 /* TaskTide */,
+				FAA090732F75B4000098E799 /* TaskTideTests */,
+				FAA0907D2F75B4000098E799 /* TaskTideUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -258,12 +258,12 @@
 /* Begin PBXTargetDependency section */
 		FAA090762F75B4000098E799 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = FAA090662F75B3FE0098E799 /* Weekflow */;
+			target = FAA090662F75B3FE0098E799 /* TaskTide */;
 			targetProxy = FAA090752F75B4000098E799 /* PBXContainerItemProxy */;
 		};
 		FAA090802F75B4000098E799 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = FAA090662F75B3FE0098E799 /* Weekflow */;
+			target = FAA090662F75B3FE0098E799 /* TaskTide */;
 			targetProxy = FAA0907F2F75B4000098E799 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -322,7 +322,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -380,7 +380,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -400,6 +400,7 @@
 				DEVELOPMENT_TEAM = 2QW4L8G98V;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Task Tide";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -410,7 +411,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Junais.Weekflow;
+				PRODUCT_BUNDLE_IDENTIFIER = Junais.TaskTide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -432,6 +433,7 @@
 				DEVELOPMENT_TEAM = 2QW4L8G98V;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Task Tide";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -442,7 +444,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Junais.Weekflow;
+				PRODUCT_BUNDLE_IDENTIFIER = Junais.TaskTide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -462,9 +464,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 2QW4L8G98V;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Junais.WeekflowTests;
+				PRODUCT_BUNDLE_IDENTIFIER = Junais.TaskTideTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -472,7 +474,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Weekflow.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Weekflow";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TaskTide.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TaskTide";
 			};
 			name = Debug;
 		};
@@ -484,9 +486,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 2QW4L8G98V;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Junais.WeekflowTests;
+				PRODUCT_BUNDLE_IDENTIFIER = Junais.TaskTideTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -494,7 +496,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Weekflow.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Weekflow";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TaskTide.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TaskTide";
 			};
 			name = Release;
 		};
@@ -506,7 +508,7 @@
 				DEVELOPMENT_TEAM = 2QW4L8G98V;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Junais.WeekflowUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = Junais.TaskTideUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -514,7 +516,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Weekflow;
+				TEST_TARGET_NAME = TaskTide;
 			};
 			name = Debug;
 		};
@@ -526,7 +528,7 @@
 				DEVELOPMENT_TEAM = 2QW4L8G98V;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Junais.WeekflowUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = Junais.TaskTideUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -534,14 +536,14 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Weekflow;
+				TEST_TARGET_NAME = TaskTide;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		FAA090622F75B3FE0098E799 /* Build configuration list for PBXProject "Weekflow" */ = {
+		FAA090622F75B3FE0098E799 /* Build configuration list for PBXProject "TaskTide" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FAA090862F75B4000098E799 /* Debug */,
@@ -550,7 +552,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		FAA090882F75B4000098E799 /* Build configuration list for PBXNativeTarget "Weekflow" */ = {
+		FAA090882F75B4000098E799 /* Build configuration list for PBXNativeTarget "TaskTide" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FAA090892F75B4000098E799 /* Debug */,
@@ -559,7 +561,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		FAA0908B2F75B4000098E799 /* Build configuration list for PBXNativeTarget "WeekflowTests" */ = {
+		FAA0908B2F75B4000098E799 /* Build configuration list for PBXNativeTarget "TaskTideTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FAA0908C2F75B4000098E799 /* Debug */,
@@ -568,7 +570,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		FAA0908E2F75B4000098E799 /* Build configuration list for PBXNativeTarget "WeekflowUITests" */ = {
+		FAA0908E2F75B4000098E799 /* Build configuration list for PBXNativeTarget "TaskTideUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FAA0908F2F75B4000098E799 /* Debug */,
