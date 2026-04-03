@@ -78,7 +78,7 @@ struct ContentView: View {
     @State private var formFocus = ""
     @State private var isLoggedIn = true
     @State private var profileName = "Alex Morgan"
-    @State private var profileEmail = "alex@weekflow.app"
+    @State private var profileEmail = "alex@tasktide.app"
     @State private var authProvider = "Email / Phone"
     @State private var authMode: AuthMode = .signIn
     @State private var authNameInput = ""
@@ -1247,7 +1247,7 @@ struct ContentView: View {
 
     private func handleGoogleSignIn() {
         let contact = authContactInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fallbackContact = contact.isEmpty ? "google.user@weekflow.app" : contact
+        let fallbackContact = contact.isEmpty ? "google.user@tasktide.app" : contact
         let name = authNameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Google User" : authNameInput.trimmingCharacters(in: .whitespacesAndNewlines)
         completeAuth(name: name, contact: fallbackContact, provider: "Google")
     }
@@ -1261,7 +1261,7 @@ struct ContentView: View {
                 let merged = "\(first) \(last)".trimmingCharacters(in: .whitespacesAndNewlines)
                 let name = merged.isEmpty ? "Apple User" : merged
                 let contact = credential.email ?? authContactInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                let resolvedContact = contact.isEmpty ? "apple.user@weekflow.app" : contact
+                let resolvedContact = contact.isEmpty ? "apple.user@tasktide.app" : contact
                 completeAuth(name: name, contact: resolvedContact, provider: "Apple")
             } else {
                 authErrorMessage = "Unable to read Apple credentials."
