@@ -1,3 +1,4 @@
+//
 //  TaskTide App
 //  ContentView.swift
 //  TaskTide
@@ -5,8 +6,9 @@
 //  Created by MACBOOK on 26/03/2026.
 //
 
-import SwiftUI
 import AuthenticationServices
+import SwiftUI
+import UniformTypeIdentifiers
 
 struct DayPlan: Identifiable {
     let id: UUID
@@ -30,6 +32,20 @@ struct DayTheme {
     let headerText: Color
     let bodyText: Color
     let secondaryText: Color
+}
+
+struct PlannerPalette {
+    let backgroundTop: Color
+    let backgroundBottom: Color
+    let mist: Color
+    let glow: Color
+    let surface: Color
+    let elevatedSurface: Color
+    let border: Color
+    let primaryText: Color
+    let secondaryText: Color
+    let tertiaryText: Color
+    let tint: Color
 }
 
 enum AuthMode {
@@ -73,6 +89,10 @@ struct ContentView: View {
     @State private var expandedDay: String?
     @State private var selectedCalendarDay: String?
     @State private var selectedWeekOffset = 0
+    @State private var isOverviewExpanded = false
+    @State private var isCalendarExpanded = false
+    @State private var draggedPlanID: UUID?
+    @State private var dropTargetDay: String?
     @State private var inlineComposerDay: String?
     @State private var inlineTaskText = ""
     @FocusState private var isInlineTaskFieldFocused: Bool
@@ -113,19 +133,73 @@ struct ContentView: View {
         return (-1825...1825).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
     }
 
-    private var brandTitleText: some View {
-        Text("Task Tide")
-            .font(.system(size: 28, weight: .black, design: .rounded))
-            .tracking(0.35)
-            .foregroundStyle(
-                LinearGradient(
-                    colors: isDarkThemeEnabled
-                        ? [Color.white, Color(red: 0.78, green: 0.84, blue: 1.0)]
-                        : [Color(red: 0.08, green: 0.15, blue: 0.35), Color(red: 0.14, green: 0.3, blue: 0.62)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
+    private var palette: PlannerPalette {
+        if isDarkThemeEnabled {
+            return PlannerPalette(
+                backgroundTop: Color(red: 0.05, green: 0.07, blue: 0.12),
+                backgroundBottom: Color(red: 0.09, green: 0.12, blue: 0.2),
+                mist: Color(red: 0.27, green: 0.45, blue: 0.92).opacity(0.18),
+                glow: Color(red: 0.18, green: 0.76, blue: 0.81).opacity(0.12),
+                surface: Color.white.opacity(0.08),
+                elevatedSurface: Color.white.opacity(0.12),
+                border: Color.white.opacity(0.1),
+                primaryText: Color.white,
+                secondaryText: Color(red: 0.78, green: 0.82, blue: 0.91),
+                tertiaryText: Color(red: 0.63, green: 0.67, blue: 0.78),
+                tint: Color(red: 0.51, green: 0.68, blue: 1.0)
             )
+        }
+
+        return PlannerPalette(
+            backgroundTop: Color(red: 0.97, green: 0.98, blue: 1.0),
+            backgroundBottom: Color(red: 0.92, green: 0.95, blue: 0.99),
+            mist: Color(red: 0.37, green: 0.6, blue: 0.98).opacity(0.16),
+            glow: Color(red: 0.06, green: 0.72, blue: 0.66).opacity(0.12),
+            surface: Color.white.opacity(0.76),
+            elevatedSurface: Color.white.opacity(0.9),
+            border: Color.white.opacity(0.82),
+            primaryText: Color(red: 0.09, green: 0.12, blue: 0.19),
+            secondaryText: Color(red: 0.25, green: 0.31, blue: 0.42),
+            tertiaryText: Color(red: 0.45, green: 0.52, blue: 0.63),
+            tint: Color(red: 0.16, green: 0.38, blue: 0.84)
+        )
+    }
+
+    private var weekSummary: (done: Int, total: Int, remaining: Int) {
+        let total = weekPlans.count
+        let done = weekPlans.filter(\.isDone).count
+        return (done, total, max(total - done, 0))
+    }
+
+    private var completedDaysCount: Int {
+        orderedDays.filter(isDayFinished).count
+    }
+
+    private var plannerHeadline: String {
+        if weekSummary.remaining == 0 && weekSummary.total > 0 {
+            return "Everything for this week is on track."
+        }
+        if let selectedCalendarDay {
+            return "\(selectedCalendarDay) is ready for focus."
+        }
+        return "A calmer plan for the week ahead."
+    }
+
+    private var weekProgressValue: Double {
+        guard weekSummary.total > 0 else { return 0 }
+        return Double(weekSummary.done) / Double(weekSummary.total)
+    }
+
+    private var brandTitleText: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checklist.checked")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(palette.tint)
+
+            Text("Task Tide")
+                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .foregroundStyle(palette.primaryText)
+        }
     }
 
     var body: some View {
@@ -145,20 +219,27 @@ struct ContentView: View {
                 liquidBackground
                     .ignoresSafeArea()
 
-                ScrollView {
-                    LazyVStack(spacing: 12) {
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 18) {
+                        plannerOverviewCard
                         weekCalendarHeader
+
+                        Text("Daily plan")
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(palette.primaryText)
+                            .padding(.horizontal, 4)
+
                         ForEach(Array(displayDays.enumerated()), id: \.element) { index, day in
                             dayCard(for: day, index: index)
                         }
                     }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 16)
                     .padding(.top, 12)
-                    .padding(.bottom, 88)
+                    .padding(.bottom, 110)
                 }
 
                 if let selectedCalendarDay {
-                    Color.black.opacity(isDarkThemeEnabled ? 0.28 : 0.18)
+                    Color.black.opacity(isDarkThemeEnabled ? 0.3 : 0.18)
                         .ignoresSafeArea()
                         .transition(.opacity)
                         .onTapGesture {
@@ -173,26 +254,34 @@ struct ContentView: View {
                         .frame(maxHeight: .infinity, alignment: .bottom)
                         .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                 }
-
             }
             .safeAreaInset(edge: .bottom) {
                 HStack {
                     Spacer()
+
                     Button {
                         beginInlineAdd(for: todayDayName)
                     } label: {
-                        Image(systemName: "plus")
-                            .font(.title3.weight(.bold))
+                        Label("New task", systemImage: "plus")
+                            .font(.headline.weight(.semibold))
                             .foregroundStyle(.white)
-                            .frame(width: 54, height: 54)
-                            .background(Color.blue, in: Circle())
-                            .shadow(color: Color.black.opacity(0.2), radius: 8, y: 4)
+                            .padding(.horizontal, 20)
+                            .frame(height: 56)
+                            .background(
+                                LinearGradient(
+                                    colors: [palette.tint, palette.tint.opacity(0.82)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                ),
+                                in: Capsule()
+                            )
                     }
                     .accessibilityLabel("Add Task")
                     .accessibilityIdentifier("addTaskFAB")
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 4)
+                    .shadow(color: palette.tint.opacity(isDarkThemeEnabled ? 0.32 : 0.24), radius: 14, y: 8)
                 }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
                 .background(.clear)
             }
             .navigationTitle("")
@@ -200,18 +289,18 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     brandTitleText
-                        .font(.system(size: 26, weight: .black, design: .rounded))
                 }
 
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         showingSettings = true
                     } label: {
-                        Image(systemName: "gearshape.fill")
-                            .font(.subheadline)
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(palette.primaryText)
+                            .frame(width: 44, height: 44)
+                            .background(.ultraThinMaterial, in: Circle())
                     }
-                    .padding(8)
-                    .background(.ultraThinMaterial, in: Circle())
                     .accessibilityIdentifier("settingsButton")
                 }
             }
@@ -232,84 +321,206 @@ struct ContentView: View {
         .navigationViewStyle(StackNavigationViewStyle())
     }
 
+    private var plannerOverviewCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("This week")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.tertiaryText)
+
+                    Text(isOverviewExpanded ? plannerHeadline : "Tap to show weekly summary")
+                        .font(.system(.title3, design: .rounded).weight(.bold))
+                        .foregroundStyle(palette.primaryText)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                        isOverviewExpanded.toggle()
+                    }
+                }
+
+                Spacer()
+
+                Button {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                        isOverviewExpanded.toggle()
+                    }
+                } label: {
+                    Image(systemName: isOverviewExpanded ? "chevron.up.circle.fill" : "chevron.down.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(palette.tint)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if isOverviewExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Use clear priorities, generous spacing, and quick daily check-ins to keep your plan easy to scan.")
+                        .font(.subheadline)
+                        .foregroundStyle(palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("\(weekSummary.done) of \(max(weekSummary.total, 1)) tasks complete")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.secondaryText)
+
+                        Spacer()
+
+                        Text(weekSummary.total == 0 ? "Start with one task" : "\(weekSummary.remaining) left")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.tertiaryText)
+                    }
+
+                    ProgressView(value: weekProgressValue)
+                        .progressViewStyle(.linear)
+                        .tint(palette.tint)
+                }
+
+                HStack(spacing: 10) {
+                    overviewMetric(title: "Remaining", value: "\(weekSummary.remaining)")
+                    overviewMetric(title: "Finished", value: "\(weekSummary.done)")
+                    overviewMetric(title: "Clear days", value: "\(completedDaysCount)")
+                }
+            }
+        }
+        .padding(20)
+        .background(cardSurface(cornerRadius: 28))
+        .overlay(cardBorder(cornerRadius: 28))
+    }
+
+    private func overviewMetric(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(value)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(palette.primaryText)
+
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(palette.tertiaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 14)
+        .padding(.horizontal, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(palette.elevatedSurface)
+        )
+    }
+
     private var authView: some View {
         NavigationView {
             ZStack {
                 liquidBackground
                     .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(spacing: 16) {
-                        brandTitleText
-                            .font(.system(size: 36, weight: .black, design: .rounded))
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack {
+                                Image(systemName: "calendar.badge.clock")
+                                    .font(.title2.weight(.semibold))
+                                    .foregroundStyle(palette.tint)
+                                    .frame(width: 52, height: 52)
+                                    .background(palette.elevatedSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
-                        Text("Sign in or create an account")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-
-                        VStack(spacing: 12) {
-                            if authMode == .signUp {
-                                TextField("Full name", text: $authNameInput)
-                                    .textContentType(.name)
-                                    .textFieldStyle(.roundedBorder)
+                                Spacer()
                             }
 
-                            TextField("Email or phone", text: $authContactInput)
-                                .textContentType(.username)
-                                .keyboardType(.emailAddress)
-                                .autocapitalization(.none)
-                                .textFieldStyle(.roundedBorder)
-                                .focused($isAuthFieldFocused)
+                            Text("Build a week you can actually follow.")
+                                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                                .foregroundStyle(palette.primaryText)
 
-                            SecureField("Password", text: $authPasswordInput)
-                                .textContentType(.password)
-                                .textFieldStyle(.roundedBorder)
+                            Text("Task Tide keeps your plan readable, focused, and easy to update from one day to the next.")
+                                .font(.body)
+                                .foregroundStyle(palette.secondaryText)
+                        }
+
+                        VStack(alignment: .leading, spacing: 18) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(authMode == .signIn ? "Welcome back" : "Create your account")
+                                    .font(.title3.weight(.bold))
+                                    .foregroundStyle(palette.primaryText)
+
+                                Text(authMode == .signIn ? "Sign in to continue planning your week." : "Set up your profile and start building your routine.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(palette.secondaryText)
+                            }
+
+                            VStack(spacing: 14) {
+                                if authMode == .signUp {
+                                    authField(title: "Full name") {
+                                        TextField("Alex Morgan", text: $authNameInput)
+                                            .textContentType(.name)
+                                            .textFieldStyle(.plain)
+                                    }
+                                }
+
+                                authField(title: "Email or phone") {
+                                    TextField("name@example.com", text: $authContactInput)
+                                        .textContentType(.username)
+                                        .keyboardType(.emailAddress)
+                                        .autocapitalization(.none)
+                                        .textFieldStyle(.plain)
+                                        .focused($isAuthFieldFocused)
+                                }
+
+                                authField(title: "Password") {
+                                    SecureField("Enter password", text: $authPasswordInput)
+                                        .textContentType(.password)
+                                        .textFieldStyle(.plain)
+                                }
+                            }
 
                             if !authErrorMessage.isEmpty {
                                 Text(authErrorMessage)
-                                    .font(.footnote)
+                                    .font(.footnote.weight(.semibold))
                                     .foregroundStyle(.red)
                             }
 
-                            Button(authMode == .signIn ? "Sign In" : "Sign Up") {
+                            Button(authMode == .signIn ? "Sign In" : "Create Account") {
                                 handleEmailPhoneAuth()
                             }
                             .buttonStyle(.borderedProminent)
-                            .tint(.blue)
-                            .frame(maxWidth: .infinity)
-                        }
-                        .padding()
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .tint(palette.tint)
+                            .frame(maxWidth: .infinity, minHeight: 50)
 
-                        SignInWithAppleButton(.signIn) { request in
-                            request.requestedScopes = [.fullName, .email]
-                        } onCompletion: { result in
-                            handleAppleSignIn(result)
-                        }
-                        .signInWithAppleButtonStyle(isDarkThemeEnabled ? .white : .black)
-                        .frame(height: 46)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            VStack(spacing: 12) {
+                                SignInWithAppleButton(.signIn) { request in
+                                    request.requestedScopes = [.fullName, .email]
+                                } onCompletion: { result in
+                                    handleAppleSignIn(result)
+                                }
+                                .signInWithAppleButtonStyle(isDarkThemeEnabled ? .white : .black)
+                                .frame(height: 50)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                        Button {
-                            handleGoogleSignIn()
-                        } label: {
-                            HStack {
-                                Image(systemName: "globe")
-                                Text("Continue with Google")
-                                    .fontWeight(.semibold)
+                                Button {
+                                    handleGoogleSignIn()
+                                } label: {
+                                    Label("Continue with Google", systemImage: "globe")
+                                        .font(.headline.weight(.semibold))
+                                        .frame(maxWidth: .infinity, minHeight: 50)
+                                }
+                                .buttonStyle(.bordered)
                             }
+
+                            Button(authMode == .signIn ? "Need an account? Sign Up" : "Already have an account? Sign In") {
+                                authMode = authMode == .signIn ? .signUp : .signIn
+                                authErrorMessage = ""
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.tint)
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
-                        .frame(height: 46)
-
-                        Button(authMode == .signIn ? "Need an account? Sign Up" : "Already have an account? Sign In") {
-                            authMode = authMode == .signIn ? .signUp : .signIn
-                            authErrorMessage = ""
-                        }
-                        .font(.footnote)
+                        .padding(20)
+                        .background(cardSurface(cornerRadius: 28))
+                        .overlay(cardBorder(cornerRadius: 28))
                     }
-                    .padding()
+                    .padding(20)
                 }
             }
             .navigationTitle("Account")
@@ -317,90 +528,154 @@ struct ContentView: View {
         .navigationViewStyle(StackNavigationViewStyle())
     }
 
+    private func authField<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(palette.tertiaryText)
+
+            content()
+                .padding(.horizontal, 14)
+                .frame(height: 50)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(palette.elevatedSurface)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(palette.border, lineWidth: 1)
+                )
+        }
+    }
+
     private var weekCalendarHeader: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(monthTitleText)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .accessibilityIdentifier("monthTitle")
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(monthTitleText)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(palette.primaryText)
+                        .accessibilityIdentifier("monthTitle")
+
+                    Text(isCalendarExpanded ? "Tap a date or swipe to move between weeks." : "Tap to show this month's dates.")
+                        .font(.footnote)
+                        .foregroundStyle(palette.secondaryText)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                        isCalendarExpanded.toggle()
+                    }
+                }
 
                 Spacer()
 
-                Button("Today") {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.84)) {
-                        selectWeek(0)
-                        selectedCalendarDay = todayDayName
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.blue.opacity(isDarkThemeEnabled ? 0.75 : 0.9))
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 10) {
-                    ForEach(stripDates, id: \.self) { date in
-                        let day = dayName(from: date)
-                        let isSelectedWeek = weekOffset(for: date) == selectedWeekOffset
-                        Button {
+                if isCalendarExpanded {
+                    HStack(spacing: 10) {
+                        Button("Today") {
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.84)) {
-                                selectWeek(weekOffset(for: date))
-                                selectedCalendarDay = day
+                                selectWeek(0)
+                                selectedCalendarDay = todayDayName
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(palette.tint)
+                        .controlSize(.regular)
+
+                        Button {
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                                isCalendarExpanded.toggle()
                             }
                         } label: {
-                            VStack(spacing: 3) {
-                                Text(shortDayLabel(from: date))
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                Text(dayOfMonth(from: date))
-                                    .font(.callout.weight(isSelectedWeek ? .bold : .medium))
-                                    .foregroundStyle(.primary)
-                            }
-                            .frame(width: 44, height: 52)
-                            .background(
-                                .ultraThinMaterial,
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke((isSelectedWeek ? dayTheme(for: day).accent : .clear).opacity(0.65), lineWidth: 1.2)
-                            )
+                            Image(systemName: "chevron.up.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(palette.tint)
                         }
                         .buttonStyle(.plain)
                     }
+                } else {
+                    Button {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                            isCalendarExpanded.toggle()
+                        }
+                    } label: {
+                        Image(systemName: "chevron.down.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(palette.tint)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
-            .accessibilityIdentifier("dateStrip")
-            .contentShape(Rectangle())
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 24)
-                    .onEnded { value in
-                        guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                        let weekShift = Int((-value.translation.width / 120).rounded())
-                        guard weekShift != 0 else { return }
-                        switchWeek(by: weekShift)
+
+            if isCalendarExpanded {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 10) {
+                        ForEach(stripDates, id: \.self) { date in
+                            let day = dayName(from: date)
+                            let isCurrentDay = Calendar.current.isDate(date, inSameDayAs: Date())
+                            let isInSelectedWeek = weekOffset(for: date) == selectedWeekOffset
+                            let isActiveDay = isInSelectedWeek && (selectedCalendarDay == day || (selectedCalendarDay == nil && isCurrentDay))
+
+                            Button {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.84)) {
+                                    selectWeek(weekOffset(for: date))
+                                    selectedCalendarDay = day
+                                }
+                            } label: {
+                                VStack(spacing: 6) {
+                                    Text(shortDayLabel(from: date))
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(isActiveDay ? .white.opacity(0.82) : palette.tertiaryText)
+
+                                    Text(dayOfMonth(from: date))
+                                        .font(.headline.weight(.semibold))
+                                        .foregroundStyle(isActiveDay ? .white : palette.primaryText)
+                                }
+                                .frame(width: 52, height: 68)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .fill(isActiveDay ? palette.tint : palette.elevatedSurface)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .stroke(isCurrentDay && !isActiveDay ? palette.tint.opacity(0.45) : palette.border, lineWidth: isCurrentDay && !isActiveDay ? 1.4 : 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-            )
+                }
+                .accessibilityIdentifier("dateStrip")
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 24)
+                        .onEnded { value in
+                            guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                            let weekShift = Int((-value.translation.width / 120).rounded())
+                            guard weekShift != 0 else { return }
+                            switchWeek(by: weekShift)
+                        }
+                )
+            }
         }
-        .padding(12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(isDarkThemeEnabled ? 0.08 : 0.25), lineWidth: 0.8)
-        )
+        .padding(18)
+        .background(cardSurface(cornerRadius: 26))
+        .overlay(cardBorder(cornerRadius: 26))
     }
 
     private func dayTasksPopup(for day: String) -> some View {
         let tasks = weekPlansFor(day: day)
         let theme = dayTheme(for: day)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(day.uppercased())
                         .font(.headline.weight(.black))
                         .foregroundStyle(theme.headerText)
+
                     Text(dateLabel(for: day))
-                        .font(.caption)
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(theme.secondaryText)
                 }
 
@@ -411,9 +686,11 @@ struct ContentView: View {
                         selectedCalendarDay = nil
                     }
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.bold))
                         .foregroundStyle(theme.secondaryText)
+                        .frame(width: 40, height: 40)
+                        .background(theme.cardBackground.opacity(0.8), in: Circle())
                 }
                 .buttonStyle(.plain)
             }
@@ -423,7 +700,7 @@ struct ContentView: View {
                     .font(.subheadline)
                     .foregroundStyle(theme.secondaryText)
             } else {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     ForEach(tasks) { plan in
                         taskRow(plan, theme: theme)
                     }
@@ -435,41 +712,53 @@ struct ContentView: View {
                 beginInlineAdd(for: day)
             } label: {
                 Label("Add task", systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
             .tint(theme.accent)
         }
-        .padding(16)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(theme.accent.opacity(0.35), lineWidth: 1.1)
+        .padding(18)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(theme.cardBackground.opacity(isDarkThemeEnabled ? 0.28 : 0.42))
+                }
         )
-        .shadow(color: Color.black.opacity(isDarkThemeEnabled ? 0.35 : 0.16), radius: 20, y: 10)
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(theme.accent.opacity(0.25), lineWidth: 1.2)
+        )
+        .shadow(color: Color.black.opacity(isDarkThemeEnabled ? 0.38 : 0.12), radius: 24, y: 12)
     }
 
     private var liquidBackground: some View {
         ZStack {
             LinearGradient(
-                colors: isDarkThemeEnabled
-                    ? [Color(red: 0.05, green: 0.07, blue: 0.12), Color(red: 0.08, green: 0.1, blue: 0.16)]
-                    : [Color(red: 0.93, green: 0.96, blue: 1.0), Color(red: 0.9, green: 0.93, blue: 0.98)],
+                colors: [palette.backgroundTop, palette.backgroundBottom],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
 
             Circle()
-                .fill(Color.blue.opacity(isDarkThemeEnabled ? 0.18 : 0.22))
-                .frame(width: 260)
-                .blur(radius: 40)
-                .offset(x: -120, y: -220)
+                .fill(palette.mist)
+                .frame(width: 340, height: 340)
+                .blur(radius: 70)
+                .offset(x: -150, y: -250)
 
             Circle()
-                .fill(Color.cyan.opacity(isDarkThemeEnabled ? 0.12 : 0.16))
-                .frame(width: 220)
-                .blur(radius: 36)
-                .offset(x: 130, y: -140)
+                .fill(palette.glow)
+                .frame(width: 280, height: 280)
+                .blur(radius: 62)
+                .offset(x: 160, y: -120)
+
+            Circle()
+                .fill(palette.tint.opacity(isDarkThemeEnabled ? 0.09 : 0.06))
+                .frame(width: 360, height: 360)
+                .blur(radius: 90)
+                .offset(x: 120, y: 260)
         }
     }
 
@@ -477,140 +766,91 @@ struct ContentView: View {
         let tasks = weekPlansFor(day: day)
         let theme = dayTheme(for: day)
         let isToday = day == todayDayName
+        let completedCount = tasks.filter(\.isDone).count
+        let isDropTarget = dropTargetDay == day
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(day.uppercased())
-                    .font(.system(.title3, design: .rounded).weight(.black))
-                    .foregroundStyle(theme.headerText)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(day.uppercased())
+                            .font(.system(.headline, design: .rounded).weight(.bold))
+                            .foregroundStyle(theme.headerText)
 
-                Spacer()
+                        if isToday {
+                            Text("TODAY")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(theme.accent)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(theme.accent.opacity(0.12), in: Capsule())
+                        }
+                    }
 
-                Image(systemName: expandedDay == day ? "chevron.up" : "chevron.down")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(theme.secondaryText)
+                    Text(dateLabel(for: day))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(theme.secondaryText)
+                }
+
+                Spacer(minLength: 0)
+
+                VStack(alignment: .trailing, spacing: 8) {
+                    Text(tasks.isEmpty ? "No tasks" : "\(completedCount)/\(tasks.count) done")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.secondaryText)
+
+                    Image(systemName: expandedDay == day ? "chevron.up.circle.fill" : "chevron.down.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(theme.accent.opacity(0.9))
+                }
             }
 
-            Text(dateLabel(for: day))
-                .font(.caption)
-                .foregroundStyle(theme.secondaryText)
+            if !tasks.isEmpty {
+                ProgressView(value: tasks.isEmpty ? 0 : Double(completedCount), total: Double(max(tasks.count, 1)))
+                    .progressViewStyle(.linear)
+                    .tint(theme.accent)
+            }
 
             if expandedDay == day {
-                if tasks.isEmpty {
-                    if inlineComposerDay == day {
-                        HStack(spacing: 8) {
-                            TextField("Type task and press return", text: $inlineTaskText)
-                                .textFieldStyle(.roundedBorder)
-                                .focused($isInlineTaskFieldFocused)
-                                .accessibilityIdentifier("inlineTaskField")
-                                .onSubmit {
-                                    commitInlineAdd(for: day)
-                                }
-
-                            Button("Add") {
-                                commitInlineAdd(for: day)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(theme.accent)
-                            .accessibilityIdentifier("inlineAddButton")
-
-                            Button("Cancel") {
-                                cancelInlineAdd()
-                            }
-                            .buttonStyle(.bordered)
-                        }
-                    } else {
-                        Button {
-                            beginInlineAdd(for: day)
-                        } label: {
-                            Text("Add a task")
-                                .font(.subheadline)
-                                .foregroundStyle(theme.secondaryText)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(tasks) { plan in
-                            taskRow(plan, theme: theme)
-                        }
-
-                        if inlineComposerDay == day {
-                            HStack(spacing: 8) {
-                                TextField("Type task and press return", text: $inlineTaskText)
-                                    .textFieldStyle(.roundedBorder)
-                                    .focused($isInlineTaskFieldFocused)
-                                    .accessibilityIdentifier("inlineTaskField")
-                                    .onSubmit {
-                                        commitInlineAdd(for: day)
-                                    }
-
-                                Button("Add") {
-                                    commitInlineAdd(for: day)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .tint(theme.accent)
-                                .accessibilityIdentifier("inlineAddButton")
-
-                                Button("Cancel") {
-                                    cancelInlineAdd()
-                                }
-                                .buttonStyle(.bordered)
-                            }
-                        }
-
-                        Button {
-                            beginInlineAdd(for: day)
-                        } label: {
-                            Text("Add a task")
-                                .font(.caption)
-                                .foregroundStyle(theme.secondaryText)
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 2)
-                    }
-                }
-            } else if !tasks.isEmpty {
-                Text("\(tasks.count) task\(tasks.count == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(theme.secondaryText)
+                expandedDayContent(for: day, tasks: tasks, theme: theme)
+            } else {
+                collapsedDayPreview(tasks: tasks, theme: theme)
             }
         }
-        .padding(14)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .fill(.ultraThinMaterial)
                 .overlay {
-                    LinearGradient(
-                        colors: [
-                            theme.cardBackground.opacity(isToday ? 0.54 : 0.42),
-                            theme.cardBackground.opacity(isToday ? 0.3 : 0.22)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(theme.cardBackground.opacity(isToday ? 0.52 : 0.38))
                 }
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(theme.accent.opacity(isToday ? 0.5 : 0.26), lineWidth: isToday ? 1.4 : 1)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(
+                    isDropTarget ? theme.accent.opacity(0.8) : theme.accent.opacity(isToday ? 0.35 : 0.18),
+                    lineWidth: isDropTarget ? 2.2 : (isToday ? 1.4 : 1)
+                )
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.white.opacity(isDarkThemeEnabled ? 0.08 : 0.32), lineWidth: 0.7)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color.white.opacity(isDarkThemeEnabled ? 0.06 : 0.3), lineWidth: 0.8)
         )
-        .shadow(color: theme.accent.opacity(isDarkThemeEnabled ? 0.18 : 0.12), radius: 12, y: 8)
+        .shadow(color: theme.accent.opacity(isDarkThemeEnabled ? 0.16 : 0.1), radius: 16, y: 10)
         .opacity(animateCards ? 1 : 0)
         .offset(y: animateCards ? 0 : 20)
-        .scaleEffect(animateCards ? 1 : 0.98)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .scaleEffect(animateCards ? 1 : 0.985)
+        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .onTapGesture {
             guard inlineComposerDay != day else { return }
             withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) {
                 expandedDay = expandedDay == day ? nil : day
             }
+        }
+        .onDrop(of: [UTType.text], isTargeted: dropTargetBinding(for: day)) { _ in
+            handleDrop(on: day)
         }
         .animation(
             .spring(response: 0.65, dampingFraction: 0.86).delay(Double(index) * 0.045),
@@ -618,44 +858,179 @@ struct ContentView: View {
         )
     }
 
-    private func taskRow(_ plan: DayPlan, theme: DayTheme) -> some View {
-        HStack(spacing: 8) {
-            Button {
-                toggleCompletion(for: plan.id)
-            } label: {
-                Image(systemName: plan.isDone ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(plan.isDone ? theme.accent : theme.secondaryText)
+    private func collapsedDayPreview(tasks: [DayPlan], theme: DayTheme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if tasks.isEmpty {
+                Text("No tasks planned yet. Tap to add something simple and keep this day lightweight.")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(Array(tasks.prefix(2))) { plan in
+                    previewRow(for: plan, theme: theme)
+                }
+
+                if tasks.count > 2 {
+                    Text("+\(tasks.count - 2) more")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.secondaryText)
+                        .padding(.top, 2)
+                }
             }
-            .buttonStyle(.plain)
+        }
+    }
+
+    private func previewRow(for plan: DayPlan, theme: DayTheme) -> some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(plan.isDone ? theme.accent : theme.secondaryText.opacity(0.35))
+                .frame(width: 8, height: 8)
 
             Text(plan.focus)
                 .font(.subheadline)
                 .foregroundStyle(plan.isDone ? theme.secondaryText : theme.bodyText)
-                .overlay(alignment: .center) {
-                    if plan.isDone {
-                        Rectangle()
-                            .fill(theme.secondaryText.opacity(0.8))
-                            .frame(height: 1)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+
+            if plan.isPinned {
+                Image(systemName: "pin.fill")
+                    .font(.caption)
+                    .foregroundStyle(theme.accent)
+            }
+        }
+    }
+
+    private func expandedDayContent(for day: String, tasks: [DayPlan], theme: DayTheme) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if tasks.isEmpty {
+                inlineComposer(for: day, theme: theme)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(tasks) { plan in
+                        taskRow(plan, theme: theme)
                     }
                 }
 
-            Spacer()
+                if inlineComposerDay == day {
+                    inlineComposer(for: day, theme: theme)
+                }
+            }
 
+            if !tasks.isEmpty && inlineComposerDay != day {
+                Button {
+                    beginInlineAdd(for: day)
+                } label: {
+                    Label("Add task", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(theme.accent)
+            }
+        }
+    }
+
+    private func inlineComposer(for day: String, theme: DayTheme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("New task")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.secondaryText)
+
+            TextField("Type task and press return", text: $inlineTaskText)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 46)
+                .submitLabel(.done)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Color.white.opacity(isDarkThemeEnabled ? 0.06 : 0.58))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(theme.accent.opacity(0.18), lineWidth: 1)
+                )
+                .focused($isInlineTaskFieldFocused)
+                .accessibilityIdentifier("inlineTaskField")
+                .onSubmit {
+                    commitInlineAdd(for: day)
+                }
+
+            HStack(spacing: 10) {
+                Button("Add") {
+                    commitInlineAdd(for: day)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(theme.accent)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("inlineAddButton")
+
+                Button("Cancel") {
+                    cancelInlineAdd()
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.white.opacity(isDarkThemeEnabled ? 0.05 : 0.42))
+        )
+    }
+
+    private func taskRow(_ plan: DayPlan, theme: DayTheme) -> some View {
+        HStack(spacing: 12) {
             Button {
-                togglePin(for: plan.id)
+                toggleCompletion(for: plan.id)
             } label: {
-                Image(systemName: plan.isPinned ? "pin.fill" : "pin")
-                    .foregroundStyle(plan.isPinned ? theme.accent : theme.secondaryText)
+                Image(systemName: plan.isDone ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(plan.isDone ? theme.accent : theme.secondaryText)
+                    .frame(width: 44, height: 44)
+                    .background(Color.white.opacity(isDarkThemeEnabled ? 0.04 : 0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(.plain)
 
-            Button {
-                startEditing(plan)
-            } label: {
-                Image(systemName: "pencil")
-                    .foregroundStyle(theme.secondaryText)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plan.focus)
+                    .font(.subheadline)
+                    .foregroundStyle(plan.isDone ? theme.secondaryText : theme.bodyText)
+                    .overlay(alignment: .center) {
+                        if plan.isDone {
+                            Rectangle()
+                                .fill(theme.secondaryText.opacity(0.75))
+                                .frame(height: 1)
+                        }
+                    }
+
+                if plan.isPinned {
+                    Text("Pinned to future weeks")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(theme.accent)
+                }
             }
-            .buttonStyle(.plain)
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 6) {
+                iconActionButton(systemName: plan.isPinned ? "pin.fill" : "pin", tint: plan.isPinned ? theme.accent : theme.secondaryText) {
+                    togglePin(for: plan.id)
+                }
+
+                iconActionButton(systemName: "pencil", tint: theme.secondaryText) {
+                    startEditing(plan)
+                }
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.white.opacity(isDarkThemeEnabled ? 0.045 : 0.56))
+        )
+        .onDrag {
+            draggedPlanID = plan.id
+            return NSItemProvider(object: plan.id.uuidString as NSString)
         }
         .contentShape(Rectangle())
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -665,6 +1040,31 @@ struct ContentView: View {
                 Label("Delete", systemImage: "trash")
             }
         }
+    }
+
+    private func iconActionButton(systemName: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(Color.white.opacity(isDarkThemeEnabled ? 0.04 : 0.45), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func cardSurface(cornerRadius: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(.ultraThinMaterial)
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(palette.surface)
+            }
+    }
+
+    private func cardBorder(cornerRadius: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .stroke(palette.border, lineWidth: 1)
     }
 
     private var planForm: some View {
@@ -928,9 +1328,7 @@ struct ContentView: View {
         guard let index = weekPlans.firstIndex(where: { $0.id == id }) else { return }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
             weekPlans[index].isDone.toggle()
-            if weekPlans[index].isDone && !weekPlans[index].isPinned {
-                weekPlans.remove(at: index)
-            }
+            persistCurrentWeek()
         }
     }
 
@@ -940,6 +1338,7 @@ struct ContentView: View {
             weekPlans[index].isPinned.toggle()
             let toggled = weekPlans[index]
             applyPinAcrossWeeks(for: toggled.day, focus: toggled.focus, isPinned: toggled.isPinned)
+            persistCurrentWeek()
         }
     }
 
@@ -985,6 +1384,7 @@ struct ContentView: View {
         guard !trimmed.isEmpty else { return }
         withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
             weekPlans.append(DayPlan(day: day, focus: trimmed, isDone: false))
+            persistCurrentWeek()
         }
         cancelInlineAdd()
     }
@@ -1002,6 +1402,7 @@ struct ContentView: View {
 
         if let editingPlanID,
            let index = weekPlans.firstIndex(where: { $0.id == editingPlanID }) {
+            let previousPlan = weekPlans[index]
             withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
                 weekPlans[index] = DayPlan(
                     id: editingPlanID,
@@ -1010,10 +1411,16 @@ struct ContentView: View {
                     isDone: weekPlans[index].isDone,
                     isPinned: weekPlans[index].isPinned
                 )
+                persistCurrentWeek()
+            }
+
+            if previousPlan.isPinned {
+                syncPinnedPlanAcrossStoredWeeks(from: previousPlan, to: weekPlans[index])
             }
         } else {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
                 weekPlans.append(DayPlan(day: formDay, focus: trimmedFocus, isDone: false))
+                persistCurrentWeek()
             }
         }
 
@@ -1023,6 +1430,30 @@ struct ContentView: View {
     private func deletePlan(id: UUID) {
         withAnimation(.easeInOut(duration: 0.24)) {
             weekPlans.removeAll { $0.id == id }
+            persistCurrentWeek()
+        }
+    }
+
+    private func movePlan(_ id: UUID, to day: String) {
+        guard let index = weekPlans.firstIndex(where: { $0.id == id }) else { return }
+        let currentPlan = weekPlans[index]
+        guard currentPlan.day != day else { return }
+
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
+            weekPlans[index] = DayPlan(
+                id: currentPlan.id,
+                day: day,
+                focus: currentPlan.focus,
+                isDone: currentPlan.isDone,
+                isPinned: currentPlan.isPinned
+            )
+            expandedDay = day
+            selectedCalendarDay = nil
+            persistCurrentWeek()
+        }
+
+        if currentPlan.isPinned {
+            syncPinnedPlanAcrossStoredWeeks(from: currentPlan, to: weekPlans[index])
         }
     }
 
@@ -1049,16 +1480,38 @@ struct ContentView: View {
         return map
     }
 
+    private func persistCurrentWeek() {
+        plansByWeekOffset[selectedWeekOffset] = weekPlans
+    }
+
+    private func dropTargetBinding(for day: String) -> Binding<Bool> {
+        Binding(
+            get: { dropTargetDay == day },
+            set: { isTargeted in
+                dropTargetDay = isTargeted ? day : (dropTargetDay == day ? nil : dropTargetDay)
+            }
+        )
+    }
+
+    private func handleDrop(on day: String) -> Bool {
+        defer {
+            draggedPlanID = nil
+            dropTargetDay = nil
+        }
+
+        guard let draggedPlanID else { return false }
+        movePlan(draggedPlanID, to: day)
+        return true
+    }
+
     private func applyPinnedTemplates(to plans: inout [DayPlan], pinnedMap: [String: Set<String>]) {
         for (day, focuses) in pinnedMap {
             for focus in focuses {
                 let exists = plans.contains { $0.day == day && $0.focus == focus }
                 if !exists {
                     plans.append(DayPlan(day: day, focus: focus, isDone: false, isPinned: true))
-                } else {
-                    if let idx = plans.firstIndex(where: { $0.day == day && $0.focus == focus }) {
-                        plans[idx].isPinned = true
-                    }
+                } else if let idx = plans.firstIndex(where: { $0.day == day && $0.focus == focus }) {
+                    plans[idx].isPinned = true
                 }
             }
         }
@@ -1073,6 +1526,28 @@ struct ContentView: View {
             } else if isPinned {
                 plans.append(DayPlan(day: day, focus: focus, isDone: false, isPinned: true))
             }
+
+            plansByWeekOffset[key] = plans
+        }
+    }
+
+    private func syncPinnedPlanAcrossStoredWeeks(from oldPlan: DayPlan, to newPlan: DayPlan) {
+        for key in plansByWeekOffset.keys where key != selectedWeekOffset {
+            var plans = plansByWeekOffset[key] ?? []
+
+            guard let index = plans.firstIndex(where: { $0.day == oldPlan.day && $0.focus == oldPlan.focus && $0.isPinned }) else {
+                plansByWeekOffset[key] = plans
+                continue
+            }
+
+            let existing = plans[index]
+            plans[index] = DayPlan(
+                id: existing.id,
+                day: newPlan.day,
+                focus: newPlan.focus,
+                isDone: existing.isDone,
+                isPinned: true
+            )
 
             plansByWeekOffset[key] = plans
         }
