@@ -2,8 +2,11 @@
 .DS_Store
 
 # Xcode user-specific data
+*.xcuserdatad
 *.xcuserstate
 *.xcscmblueprint
+*.xccheckout
+*.moved-aside
 xcuserdata/
 *.xcworkspace/xcuserdata/
 
@@ -11,14 +14,21 @@ xcuserdata/
 DerivedData/
 build/
 Build/
+*.ipa
+*.dSYM
+*.dSYM.zip
 
 # Swift Package Manager
 .build/
 Packages/
 Package.resolved
+.swiftpm/
 
 # Fastlane
 fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output/
+
+# CocoaPods
+Pods/
