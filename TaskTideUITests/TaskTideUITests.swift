@@ -68,6 +68,35 @@ final class TaskTideUITests: XCTestCase {
     }
 
     @MainActor
+    func testSwipeLeftDeleteRemovesTask() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let addButton = app.buttons["addTaskFAB"]
+        XCTAssertTrue(addButton.waitForExistence(timeout: 3))
+        addButton.tap()
+
+        let field = app.textFields["inlineTaskField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("Swipe Delete Task")
+
+        let inlineAdd = app.buttons["inlineAddButton"]
+        XCTAssertTrue(inlineAdd.waitForExistence(timeout: 2))
+        inlineAdd.tap()
+
+        let taskLabel = app.staticTexts["Swipe Delete Task"]
+        XCTAssertTrue(taskLabel.waitForExistence(timeout: 3))
+        taskLabel.swipeLeft()
+
+        let deleteButton = app.buttons["swipeDeleteButton"]
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: 2))
+        deleteButton.tap()
+
+        XCTAssertFalse(taskLabel.waitForExistence(timeout: 1))
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             XCUIApplication().launch()
