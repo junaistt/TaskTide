@@ -48,6 +48,81 @@ struct PlannerPalette {
     let tint: Color
 }
 
+private struct SwipeToDeleteRow<Content: View>: View {
+    let onDelete: () -> Void
+    let content: Content
+
+    @State private var settledOffset: CGFloat = 0
+    @State private var dragOffset: CGFloat = 0
+
+    private let revealWidth: CGFloat = 92
+
+    init(onDelete: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        self.onDelete = onDelete
+        self.content = content()
+    }
+
+    private var currentOffset: CGFloat {
+        min(max(settledOffset + dragOffset, -revealWidth), 0)
+    }
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.red.opacity(0.9))
+                .overlay(alignment: .trailing) {
+                    Button(role: .destructive) {
+                        withAnimation(.spring(response: 0.24, dampingFraction: 0.88)) {
+                            settledOffset = 0
+                            dragOffset = 0
+                        }
+                        onDelete()
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: revealWidth)
+                            .frame(maxHeight: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("swipeDeleteButton")
+                }
+                .opacity(currentOffset == 0 ? 0 : 1)
+
+            content
+                .offset(x: currentOffset)
+                .simultaneousGesture(swipeGesture)
+        }
+        .clipped()
+    }
+
+    private var swipeGesture: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .local)
+            .onChanged { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+
+                let proposedOffset = settledOffset + value.translation.width
+                dragOffset = min(max(proposedOffset, -revealWidth), 0) - settledOffset
+            }
+            .onEnded { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else {
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.88)) {
+                        dragOffset = 0
+                    }
+                    return
+                }
+
+                let predictedOffset = min(max(settledOffset + value.predictedEndTranslation.width, -revealWidth), 0)
+                let shouldRevealDelete = predictedOffset < (-revealWidth * 0.55) || currentOffset < (-revealWidth * 0.5)
+
+                withAnimation(.spring(response: 0.24, dampingFraction: 0.88)) {
+                    settledOffset = shouldRevealDelete ? -revealWidth : 0
+                    dragOffset = 0
+                }
+            }
+    }
+}
+
 enum AuthMode {
     case signIn
     case signUp
@@ -980,65 +1055,63 @@ struct ContentView: View {
     }
 
     private func taskRow(_ plan: DayPlan, theme: DayTheme) -> some View {
-        HStack(spacing: 12) {
-            Button {
-                toggleCompletion(for: plan.id)
-            } label: {
-                Image(systemName: plan.isDone ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(plan.isDone ? theme.accent : theme.secondaryText)
-                    .frame(width: 44, height: 44)
-                    .background(Color.white.opacity(isDarkThemeEnabled ? 0.04 : 0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
-            .buttonStyle(.plain)
+        SwipeToDeleteRow {
+            deletePlan(id: plan.id)
+        } content: {
+            HStack(spacing: 12) {
+                Button {
+                    toggleCompletion(for: plan.id)
+                } label: {
+                    Image(systemName: plan.isDone ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(plan.isDone ? theme.accent : theme.secondaryText)
+                        .frame(width: 44, height: 44)
+                        .background(Color.white.opacity(isDarkThemeEnabled ? 0.04 : 0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(plan.focus)
-                    .font(.subheadline)
-                    .foregroundStyle(plan.isDone ? theme.secondaryText : theme.bodyText)
-                    .overlay(alignment: .center) {
-                        if plan.isDone {
-                            Rectangle()
-                                .fill(theme.secondaryText.opacity(0.75))
-                                .frame(height: 1)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(plan.focus)
+                        .font(.subheadline)
+                        .foregroundStyle(plan.isDone ? theme.secondaryText : theme.bodyText)
+                        .overlay(alignment: .center) {
+                            if plan.isDone {
+                                Rectangle()
+                                    .fill(theme.secondaryText.opacity(0.75))
+                                    .frame(height: 1)
+                            }
                         }
+
+                    if plan.isPinned {
+                        Text("Pinned to future weeks")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(theme.accent)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                HStack(spacing: 6) {
+                    iconActionButton(systemName: plan.isPinned ? "pin.fill" : "pin", tint: plan.isPinned ? theme.accent : theme.secondaryText) {
+                        togglePin(for: plan.id)
                     }
 
-                if plan.isPinned {
-                    Text("Pinned to future weeks")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(theme.accent)
+                    iconActionButton(systemName: "pencil", tint: theme.secondaryText) {
+                        startEditing(plan)
+                    }
                 }
             }
-
-            Spacer(minLength: 8)
-
-            HStack(spacing: 6) {
-                iconActionButton(systemName: plan.isPinned ? "pin.fill" : "pin", tint: plan.isPinned ? theme.accent : theme.secondaryText) {
-                    togglePin(for: plan.id)
-                }
-
-                iconActionButton(systemName: "pencil", tint: theme.secondaryText) {
-                    startEditing(plan)
-                }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.white.opacity(isDarkThemeEnabled ? 0.045 : 0.56))
+            )
+            .onDrag {
+                draggedPlanID = plan.id
+                return NSItemProvider(object: plan.id.uuidString as NSString)
             }
-        }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.white.opacity(isDarkThemeEnabled ? 0.045 : 0.56))
-        )
-        .onDrag {
-            draggedPlanID = plan.id
-            return NSItemProvider(object: plan.id.uuidString as NSString)
-        }
-        .contentShape(Rectangle())
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: .destructive) {
-                deletePlan(id: plan.id)
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
+            .contentShape(Rectangle())
+            .accessibilityIdentifier("taskRow_\(plan.id.uuidString)")
         }
     }
 
@@ -1428,9 +1501,15 @@ struct ContentView: View {
     }
 
     private func deletePlan(id: UUID) {
+        guard let deletedPlan = weekPlans.first(where: { $0.id == id }) else { return }
+
         withAnimation(.easeInOut(duration: 0.24)) {
             weekPlans.removeAll { $0.id == id }
             persistCurrentWeek()
+        }
+
+        if deletedPlan.isPinned {
+            removePinnedPlanAcrossStoredWeeks(deletedPlan)
         }
     }
 
@@ -1549,6 +1628,14 @@ struct ContentView: View {
                 isPinned: true
             )
 
+            plansByWeekOffset[key] = plans
+        }
+    }
+
+    private func removePinnedPlanAcrossStoredWeeks(_ plan: DayPlan) {
+        for key in plansByWeekOffset.keys where key != selectedWeekOffset {
+            var plans = plansByWeekOffset[key] ?? []
+            plans.removeAll { $0.day == plan.day && $0.focus == plan.focus && $0.isPinned }
             plansByWeekOffset[key] = plans
         }
     }
